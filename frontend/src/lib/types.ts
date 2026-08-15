@@ -1,3 +1,29 @@
+export interface User {
+  id: number;
+  email: string;
+  username: string;
+  full_name?: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
+export interface LoginCredentials {
+  username_or_email: string;
+  password: string;
+}
+
+export interface RegisterCredentials {
+  email: string;
+  username: string;
+  password: string;
+  full_name?: string;
+}
+
 export interface Exercise {
   id: int;
   name: string;

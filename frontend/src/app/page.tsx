@@ -2,15 +2,30 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
 import { DashboardSummary, VolumePoint, Workout, Exercise } from "@/lib/types";
 import { StatsCard } from "@/components/StatsCard";
 import { VolumeChart } from "@/components/VolumeChart";
 import { OneRmChart } from "@/components/OneRmChart";
 import { RecentWorkouts } from "@/components/RecentWorkouts";
-import { Dumbbell, Flame, Calendar, Scale, Award, Plus, RefreshCw, Camera } from "lucide-react";
+import {
+  Dumbbell,
+  Flame,
+  Calendar,
+  Scale,
+  Plus,
+  RefreshCw,
+  Camera,
+  LogIn,
+  Sparkles,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
 
 export default function DashboardPage() {
+  const { user, isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
+
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [volumeHistory, setVolumeHistory] = useState<VolumePoint[]>([]);
   const [recentWorkouts, setRecentWorkouts] = useState<Workout[]>([]);
@@ -22,16 +37,31 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [sumRes, volRes, workRes, exRes] = await Promise.all([
-        api.getDashboardSummary(),
-        api.getVolumeHistory(),
-        api.getWorkouts({ limit: 5 }),
-        api.getExercises(),
-      ]);
-      setSummary(sumRes);
-      setVolumeHistory(volRes);
-      setRecentWorkouts(workRes);
-      setExercises(exRes);
+      if (isAuthenticated) {
+        const [sumRes, volRes, workRes, exRes] = await Promise.all([
+          api.getDashboardSummary(),
+          api.getVolumeHistory(),
+          api.getWorkouts({ limit: 5 }),
+          api.getExercises(),
+        ]);
+        setSummary(sumRes);
+        setVolumeHistory(volRes);
+        setRecentWorkouts(workRes);
+        setExercises(exRes);
+      } else {
+        const exRes = await api.getExercises().catch(() => []);
+        setExercises(exRes);
+        setSummary({
+          total_workouts: 0,
+          total_volume: 0,
+          total_sets: 0,
+          workouts_this_month: 0,
+          latest_body_weight: undefined,
+          pr_count: 0,
+        });
+        setVolumeHistory([]);
+        setRecentWorkouts([]);
+      }
     } catch (err: any) {
       console.error(err);
       setError("Unable to connect to backend API. Please make sure the FastAPI server is running.");
@@ -41,8 +71,10 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (!authLoading) {
+      loadData();
+    }
+  }, [isAuthenticated, authLoading]);
 
   const handleDeleteWorkout = async (id: number) => {
     if (confirm("Are you sure you want to delete this workout entry?")) {
@@ -67,33 +99,92 @@ export default function DashboardPage() {
               <span className="px-3 py-1 text-xs font-semibold rounded-full bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/30 flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5" /> Gym & Fitness Dashboard
               </span>
+              {isAuthenticated && user && (
+                <span className="px-3 py-1 text-xs font-semibold rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 flex items-center gap-1">
+                  <UserCheck className="w-3.5 h-3.5" /> {user.full_name || user.username}
+                </span>
+              )}
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white font-outfit tracking-tight">
-              Track Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-cyan to-accent-blue">Gains</span> & Progress
+              {isAuthenticated && user ? (
+                <>
+                  Welcome Back,{" "}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-cyan to-accent-blue">
+                    {user.full_name?.split(" ")[0] || user.username}
+                  </span>
+                </>
+              ) : (
+                <>
+                  Track Your{" "}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-cyan to-accent-blue">
+                    Gains
+                  </span>{" "}
+                  & Progress
+                </>
+              )}
             </h1>
             <p className="text-sm text-gray-400 mt-1 max-w-xl">
-              Log daily workouts, track body weight trends, and analyze your 1-Rep Max strength over time.
+              {isAuthenticated
+                ? "Your personalized workout stats, weekly volume metrics, and 1-Rep Max progression."
+                : "Log daily workouts, track body weight trends, and analyze strength gains with multi-user isolation."}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={loadData}
-              disabled={loading}
-              className="p-3 rounded-xl bg-card border border-border text-gray-300 hover:text-white hover:border-accent-cyan transition-colors"
-              title="Refresh Data"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-accent-cyan" : ""}`} />
-            </button>
-            <Link
-              href="/workout"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-accent-cyan to-accent-blue font-bold text-sm text-background shadow-lg shadow-accent-cyan/20 hover:opacity-90 active:scale-95 transition-all"
-            >
-              <Plus className="w-4 h-4" /> Log Today's Workout
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <button
+                  onClick={loadData}
+                  disabled={loading}
+                  className="p-3 rounded-xl bg-card border border-border text-gray-300 hover:text-white hover:border-accent-cyan transition-colors"
+                  title="Refresh Data"
+                >
+                  <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-accent-cyan" : ""}`} />
+                </button>
+                <Link
+                  href="/workout"
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-accent-cyan to-accent-blue font-bold text-sm text-background shadow-lg shadow-accent-cyan/20 hover:opacity-90 active:scale-95 transition-all"
+                >
+                  <Plus className="w-4 h-4" /> Log Workout
+                </Link>
+              </>
+            ) : (
+              <button
+                onClick={() => openAuthModal("login")}
+                className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-accent-cyan to-accent-blue font-bold text-sm text-background shadow-lg shadow-accent-cyan/20 hover:opacity-90 active:scale-95 transition-all"
+              >
+                <LogIn className="w-4 h-4" /> Sign In to Track
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Guest Banner if not authenticated */}
+      {!authLoading && !isAuthenticated && (
+        <div className="p-6 rounded-2xl bg-gradient-to-r from-accent-cyan/10 via-accent-purple/10 to-transparent border border-accent-cyan/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-accent-cyan/20 border border-accent-cyan/40 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5 text-accent-cyan" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">Multi-User Personal Sessions</h3>
+              <p className="text-xs text-gray-400">
+                Sign in with a password to save workouts, view personal 1RM charts, and keep a 7-day mobile session.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              onClick={() => openAuthModal("login")}
+              className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-accent-cyan text-background text-xs font-bold hover:opacity-90 transition-all flex items-center justify-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Sign In / Demo</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Error state alert */}
       {error && (
@@ -158,12 +249,14 @@ export default function DashboardPage() {
             </h2>
             <p className="text-xs text-gray-400">Physique progression photos attached to your daily workout logs</p>
           </div>
-          <Link
-            href="/workout"
-            className="text-xs font-semibold text-accent-cyan hover:text-accent-blue transition-colors flex items-center gap-1"
-          >
-            <Camera className="w-3.5 h-3.5" /> Log Today's Selfie
-          </Link>
+          {isAuthenticated && (
+            <Link
+              href="/workout"
+              className="text-xs font-semibold text-accent-cyan hover:text-accent-blue transition-colors flex items-center gap-1"
+            >
+              <Camera className="w-3.5 h-3.5" /> Log Today's Selfie
+            </Link>
+          )}
         </div>
 
         {/* Selfie Photos Carousel Grid */}
@@ -196,12 +289,21 @@ export default function DashboardPage() {
             <Camera className="w-8 h-8 text-gray-500 mx-auto mb-2 opacity-50" />
             <p className="text-xs font-semibold text-gray-300">No daily progress photos uploaded yet</p>
             <p className="text-[11px] text-gray-500 mt-0.5">Attach a photo when saving your workout session to track your physique transformation!</p>
-            <Link
-              href="/workout"
-              className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-1.5 rounded-lg bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/30 text-xs font-semibold hover:bg-accent-cyan/25 transition-all"
-            >
-              <Plus className="w-3.5 h-3.5" /> Upload Today's Photo
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                href="/workout"
+                className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-1.5 rounded-lg bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/30 text-xs font-semibold hover:bg-accent-cyan/25 transition-all"
+              >
+                <Plus className="w-3.5 h-3.5" /> Upload Today's Photo
+              </Link>
+            ) : (
+              <button
+                onClick={() => openAuthModal("login")}
+                className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-1.5 rounded-lg bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/30 text-xs font-semibold hover:bg-accent-cyan/25 transition-all"
+              >
+                <LogIn className="w-3.5 h-3.5" /> Sign in to Upload
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -210,12 +312,30 @@ export default function DashboardPage() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold text-white font-outfit">Recent Workouts</h2>
-          <Link href="/history" className="text-xs font-semibold text-accent-cyan hover:underline">
-            View All History →
-          </Link>
+          {isAuthenticated && (
+            <Link href="/history" className="text-xs font-semibold text-accent-cyan hover:underline">
+              View All History →
+            </Link>
+          )}
         </div>
 
-        <RecentWorkouts workouts={recentWorkouts} onDelete={handleDeleteWorkout} />
+        {isAuthenticated ? (
+          <RecentWorkouts workouts={recentWorkouts} onDelete={handleDeleteWorkout} />
+        ) : (
+          <div className="glass-panel p-8 text-center rounded-2xl border border-border">
+            <Dumbbell className="w-10 h-10 text-gray-500 mx-auto mb-3 opacity-50" />
+            <h3 className="text-sm font-bold text-white">Sign In to See Your Personal Workouts</h3>
+            <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
+              Each user maintains their own private workout logs, sets, reps, and analytics.
+            </p>
+            <button
+              onClick={() => openAuthModal("login")}
+              className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent-cyan text-background text-xs font-bold hover:opacity-90 transition-all"
+            >
+              <LogIn className="w-4 h-4" /> Sign In / Demo Account
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

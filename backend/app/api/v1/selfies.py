@@ -1,7 +1,8 @@
 import os
 import uuid
-from datetime import datetime
-from fastapi import APIRouter, File, UploadFile, HTTPException, status
+from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, status
+from app.models.user import User
+from app.api.deps import get_current_user
 
 router = APIRouter()
 
@@ -11,7 +12,10 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 
 @router.post("/upload", status_code=status.HTTP_201_CREATED)
-async def upload_selfie(file: UploadFile = File(...)):
+async def upload_selfie(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user)
+):
     # Validate extension
     filename = file.filename or "photo.jpg"
     ext = os.path.splitext(filename)[1].lower()

@@ -21,7 +21,11 @@ Built with **Next.js (App Router, TypeScript, Tailwind CSS)** on the frontend, *
    - Filter workouts by date or specific exercise.
 4. **Exercise Library**:
    - Pre-seeded with standard chest, back, legs, shoulders, arms, and core exercises.
-   - Add new custom exercises directly from the UI.
+### 5. Multi-User Authentication & 7-Day Mobile Session 🔐📱
+- Register / Sign In with username/email and password.
+- Multi-user isolation: workouts, sets, personal volume, and 1RM progress are isolated per user.
+- 7-Day persistent JWT mobile browser session.
+- 1-Click demo test athlete account (`demo@apexfit.com` / `Password123!`).
 
 ---
 
@@ -79,10 +83,14 @@ Visit `http://localhost:3000` in your browser.
 
 ### Backend (Vercel / Railway / Render)
 
-- The FastAPI application includes `app/vercel.py` configured with `Mangum` ASGI adapter for serverless deployment on Vercel.
+- The FastAPI application includes `backend/vercel.json` and `app/vercel.py` configured with `Mangum` ASGI adapter for serverless deployment on Vercel.
+- Configure environment variables:
+  - `DATABASE_URL`: Your PostgreSQL connection string.
+  - `SECRET_KEY`: Random secret string for JWT authentication.
 - Alternatively, deploy `backend/Dockerfile` to Railway, Render, or Fly.io.
 
 ### Frontend (Vercel)
 
-- Deploy `frontend/` to Vercel and configure environment variable:
-  - `NEXT_PUBLIC_API_URL`: Your hosted FastAPI backend base URL (e.g. `https://your-api.vercel.app/api/v1`).
+- Import `frontend` directory to Vercel with Next.js preset.
+- Configure environment variable:
+  - `NEXT_PUBLIC_API_URL`: Your hosted FastAPI backend base URL (e.g. `https://your-backend-api.vercel.app/api/v1`).

@@ -18,6 +18,11 @@ class Settings(BaseSettings):
             url = url.replace("postgres://", "postgresql://", 1)
         return url
 
+    # Authentication & Security
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "gym-tracker-super-secret-jwt-key-2026-secure-token-lift-apex")
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+
     # CORS
     CORS_ORIGINS: list[str] = [
         "http://localhost:3000",

@@ -6,7 +6,9 @@ from app.db.session import get_db
 from app.models.workout import Workout
 from app.models.set import WorkoutSet
 from app.models.exercise import Exercise
+from app.models.user import User
 from app.schemas.workout import WorkoutCreate, WorkoutResponse
+from app.api.deps import get_current_user
 
 router = APIRouter()
 
@@ -17,11 +19,12 @@ def get_workouts(
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
     exercise_id: Optional[int] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     query = db.query(Workout).options(
         joinedload(Workout.sets).joinedload(WorkoutSet.exercise)
-    )
+    ).filter(Workout.user_id == current_user.id)
     
     if start_date:
         query = query.filter(Workout.date >= start_date)
@@ -36,7 +39,8 @@ def get_workouts(
 @router.post("", response_model=WorkoutResponse, status_code=status.HTTP_201_CREATED)
 def create_workout(
     workout_in: WorkoutCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     # Verify exercise IDs exist
     exercise_ids = {s.exercise_id for s in workout_in.sets}
@@ -51,6 +55,7 @@ def create_workout(
             )
 
     workout = Workout(
+        user_id=current_user.id,
         date=workout_in.date,
         body_weight=workout_in.body_weight,
         image_url=workout_in.image_url,
@@ -81,10 +86,14 @@ def create_workout(
     return reloaded_workout
 
 @router.get("/{workout_id}", response_model=WorkoutResponse)
-def get_workout(workout_id: int, db: Session = Depends(get_db)):
+def get_workout(
+    workout_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
     workout = db.query(Workout).options(
         joinedload(Workout.sets).joinedload(WorkoutSet.exercise)
-    ).filter(Workout.id == workout_id).first()
+    ).filter(Workout.id == workout_id, Workout.user_id == current_user.id).first()
     
     if not workout:
         raise HTTPException(
@@ -94,8 +103,15 @@ def get_workout(workout_id: int, db: Session = Depends(get_db)):
     return workout
 
 @router.delete("/{workout_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_workout(workout_id: int, db: Session = Depends(get_db)):
-    workout = db.query(Workout).filter(Workout.id == workout_id).first()
+def delete_workout(
+    workout_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    workout = db.query(Workout).filter(
+        Workout.id == workout_id,
+        Workout.user_id == current_user.id
+    ).first()
     if not workout:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

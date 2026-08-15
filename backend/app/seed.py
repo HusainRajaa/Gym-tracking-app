@@ -1,5 +1,7 @@
 from sqlalchemy.orm import Session
 from app.models.exercise import Exercise
+from app.models.user import User
+from app.core.security import hash_password
 
 DEFAULT_EXERCISES = [
     # Chest
@@ -51,3 +53,17 @@ def seed_exercises(db: Session):
             db.add(Exercise(**ex, is_custom=False))
         db.commit()
         print(f"Successfully seeded {len(DEFAULT_EXERCISES)} standard exercises.")
+
+def seed_demo_user(db: Session):
+    demo_email = "demo@apexfit.com"
+    existing_user = db.query(User).filter(User.email == demo_email).first()
+    if not existing_user:
+        user = User(
+            email=demo_email,
+            username="demouser",
+            full_name="Apex Athlete",
+            hashed_password=hash_password("Password123!")
+        )
+        db.add(user)
+        db.commit()
+        print(f"Successfully created demo user: {demo_email} (Password: Password123!)")

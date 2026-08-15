@@ -4,15 +4,16 @@ from app.config import settings
 from app.db.base import Base
 from app.db.session import engine, SessionLocal
 from app.api.v1 import api_router
-from app.seed import seed_exercises
+from app.seed import seed_exercises, seed_demo_user
 
 # Initialize database tables on app startup
 Base.metadata.create_all(bind=engine)
 
-# Seed default exercise database
+# Seed default exercise database and demo user
 db = SessionLocal()
 try:
     seed_exercises(db)
+    seed_demo_user(db)
 finally:
     db.close()
 
